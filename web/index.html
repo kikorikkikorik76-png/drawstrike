@@ -37,7 +37,8 @@ input{background:#fff;color:#222;width:180px;user-select:text;-webkit-user-selec
 #my{color:#4fb2ff}#their{color:#ff5560}
 #top small{font-size:11px;opacity:.7;display:block;text-align:center}
 #quit{position:absolute;top:8px;right:8px;padding:6px 12px}
-#feed{position:absolute;top:8px;left:8px;font-size:12px}
+#map{position:absolute;top:8px;left:8px;width:84px;height:116px;background:#000a;border:2px solid #fff5;border-radius:8px}
+#feed{position:absolute;top:8px;left:100px;font-size:12px}
 #feed div{background:#0008;border-radius:8px;padding:3px 8px;margin-bottom:3px}
 #feed .ally{color:#7fd4ff}#feed .foe{color:#ff8a90}
 #stick{position:absolute;left:92px;top:calc(100% - 96px);width:110px;height:110px;margin:-55px;border-radius:50%;background:#0004;border:3px solid #fff5;display:flex;align-items:center;justify-content:center;opacity:.7}
@@ -56,6 +57,7 @@ input{background:#fff;color:#222;width:180px;user-select:text;-webkit-user-selec
 <div id="labels"></div>
 
 <div id="hud" hidden>
+  <canvas id="map" width="105" height="145"></canvas>
   <div id="feed"></div>
   <div id="top"><b id="my">0</b><span><span id="time">0:00</span><small id="goal"></small></span><b id="their">0</b></div>
   <button id="quit" class="dim">✕</button>

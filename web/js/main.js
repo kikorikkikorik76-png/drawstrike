@@ -1,5 +1,5 @@
 /* Меню, управление, бой с ботами и онлайн. */
-import {CHARS, CHAR} from './data.js';
+import {CHARS, CHAR, MAP, W, H} from './data.js';
 import {Game, MODES, botRoster} from './sim.js';
 import {View, fighter} from './render.js';
 import * as THREE from '../lib/three.module.min.js';
@@ -184,6 +184,23 @@ function keyMove() {
 addEventListener('keydown', e => { if (battle) { keys.add(e.code); keyMove(); } });
 addEventListener('keyup', e => { if (battle) { keys.delete(e.code); keyMove(); } });
 
+/* ---------- мини-карта: вся арена и все линии сразу ---------- */
+function minimap(s) {
+  const c = $('map').getContext('2d'), k = 5;
+  c.save(); c.clearRect(0, 0, W * k, H * k);
+  if (view.flip < 0) { c.translate(W * k, H * k); c.rotate(Math.PI); }
+  MAP.forEach((row, y) => [...row].forEach((t, x) => { if (t !== '.') { c.fillStyle = t === '#' ? '#b784d9' : '#3fa34d88'; c.fillRect(x * k, y * k, k, k); } }));
+  const color = team => team === battle.team ? '#35d0ff' : '#ff3b4a';
+  const path = (pts, team, width) => { c.strokeStyle = color(team); c.lineWidth = width; c.beginPath(); pts.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0] * k, p[1] * k)); c.stroke(); };
+  for (const p of s.shots) path(p.pts, p.team, 1);
+  for (const u of s.units) {
+    if (u.draw) path(u.draw.pts, u.team, 2.5);
+    if (u.hid || u.dead) continue;
+    c.fillStyle = u.id === battle.me ? '#fff' : color(u.team); c.beginPath(); c.arc(u.x * k, u.y * k, 3.5, 0, 7); c.fill();
+  }
+  c.restore();
+}
+
 /* ---------- цикл ---------- */
 let prev = performance.now();
 function loop(now) {
@@ -198,6 +215,7 @@ function loop(now) {
     const s = battle.snap;
     if (s) {
       view.sync(s, dt, now / 1000);
+      minimap(s);
       $('my').textContent = s.score[battle.team]; $('their').textContent = s.score[1 - battle.team];
       $('time').textContent = Math.floor(s.time / 60) + ':' + String(s.time % 60).padStart(2, '0');
       const me = s.units.find(u => u.id === battle.me);
