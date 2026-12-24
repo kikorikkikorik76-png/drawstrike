@@ -1,0 +1,26 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: gradle assembleDebug --no-daemon
+      - run: cp app/build/outputs/apk/debug/app-debug.apk drawstrike.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: drawstrike.apk }
+      - name: Release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "v${GITHUB_RUN_NUMBER}" drawstrike.apk --title "DrawStrike v${GITHUB_RUN_NUMBER}" --notes "Скачай drawstrike.apk и открой на Android."

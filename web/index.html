@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>DrawStrike</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#2a2450;color:#fff;font:600 15px/1.35 system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#labels,#hud{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+[hidden]{display:none!important}
+.tag{position:absolute;left:0;top:0;width:72px;text-align:center;font-size:11px;text-shadow:0 1px 2px #000}
+.hp{height:7px;background:#000a;border-radius:4px;overflow:hidden}
+.hp i{display:block;height:100%;background:#3ddc5a}
+.tag.ally .hp i{background:#35d0ff}.tag.foe .hp i{background:#ff3b4a}
+.am{font-size:10px;height:14px}
+.num{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:18px;text-shadow:0 2px 3px #000;animation:up .7s forwards}
+.num.out{color:#fff}.num.in{color:#ff6b6b}
+@keyframes up{to{margin-top:-40px;opacity:0}}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px max(14px,env(safe-area-inset-left));overflow-y:auto;background:linear-gradient(#3a2d7a,#1d1838)}
+h1{font-size:34px;font-style:italic;letter-spacing:1px;text-shadow:0 4px 0 #0007}
+h1 b{color:#ffd23f}
+button,input{font:inherit;border:0;border-radius:12px;padding:11px 14px;pointer-events:auto}
+button{background:#ffd23f;color:#2a1d00;box-shadow:0 4px 0 #b8860b;cursor:pointer}
+button.alt{background:#4f8dff;color:#fff;box-shadow:0 4px 0 #2554a8}
+button.dim{background:#ffffff22;color:#fff;box-shadow:none}
+input{background:#fff;color:#222;width:180px;user-select:text;-webkit-user-select:text}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+#chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;width:100%;max-width:720px}
+#chars button{background:#ffffff1c;color:#fff;box-shadow:none;padding:4px;border:2px solid transparent;font-size:12px}
+#chars button.on{border-color:#ffd23f;background:#ffd23f33}
+#chars img{width:100%;max-width:72px;display:block;margin:auto}
+#card{text-align:center;max-width:520px;min-height:64px}
+#card p{opacity:.85;font-weight:500}
+#top{position:absolute;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:#000a;border-radius:14px;padding:4px 16px;font-size:20px;white-space:nowrap}
+#my{color:#4fb2ff}#their{color:#ff5560}
+#top small{font-size:11px;opacity:.7;display:block;text-align:center}
+#quit{position:absolute;top:8px;right:8px;padding:6px 12px}
+#feed{position:absolute;top:8px;left:8px;font-size:12px}
+#feed div{background:#0008;border-radius:8px;padding:3px 8px;margin-bottom:3px}
+#feed .ally{color:#7fd4ff}#feed .foe{color:#ff8a90}
+#stick{position:absolute;left:92px;top:calc(100% - 96px);width:110px;height:110px;margin:-55px;border-radius:50%;background:#0004;border:3px solid #fff5;display:flex;align-items:center;justify-content:center;opacity:.7}
+#stick.on{opacity:1}
+#knob{width:52px;height:52px;border-radius:50%;background:#4f8dff}
+#ink{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:min(320px,55%);text-align:center;text-shadow:0 1px 3px #000}
+#ink div{height:12px;background:#ffd23f;border-radius:6px}
+#dead{position:absolute;top:40%;width:100%;text-align:center;font-size:24px;text-shadow:0 2px 4px #000}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000d;border-radius:12px;padding:10px 16px;max-width:90%;text-align:center;z-index:9;pointer-events:none}
+#code{font-size:38px;letter-spacing:8px;color:#ffd23f;user-select:text;-webkit-user-select:text}
+#result{font-size:44px;margin-top:18vh}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+
+<div id="hud" hidden>
+  <div id="feed"></div>
+  <div id="top"><b id="my">0</b><span><span id="time">0:00</span><small id="goal"></small></span><b id="their">0</b></div>
+  <button id="quit" class="dim">✕</button>
+  <div id="dead" hidden></div>
+  <div id="stick"><div id="knob"></div></div>
+  <div id="ink" hidden><span id="inkText"></span><div></div></div>
+</div>
+
+<section class="screen" id="menu">
+  <h1>Draw<b>Strike</b> ✏️</h1>
+  <div class="row"><input id="nick" maxlength="16" aria-label="Ник"><span>🏆 <span id="cups">0</span></span><button id="topBtn" class="dim">Топ игроков</button></div>
+  <div class="row"><button id="bots3">Боты 3 на 3</button><button id="bots1">Боты 1 на 1</button><button id="on3" class="alt">Онлайн 3 на 3</button><button id="on1" class="alt">Онлайн 1 на 1</button></div>
+  <div id="card"><h2 id="cname"></h2><p id="cdesc"></p><p id="cstat"></p></div>
+  <div id="chars"></div>
+  <div class="row"><button id="mkroom" class="dim">Создать комнату</button><input id="joincode" maxlength="5" placeholder="Код комнаты" autocapitalize="characters"><button id="joinroom" class="dim">Войти</button></div>
+  <p style="opacity:.7;font-weight:500;text-align:center;max-width:520px">Веди пальцем по полю, чтобы нарисовать выстрел. Стереть или пересечь линию нельзя, а враги видят её, пока ты рисуешь.</p>
+</section>
+
+<section class="screen" id="wait" hidden>
+  <h1>Онлайн</h1><p id="waitText"></p><div id="code"></div><p id="roomInfo"></p>
+  <button id="roomGo" hidden>Старт</button><button class="back dim">Назад</button>
+</section>
+<section class="screen" id="board" hidden>
+  <h1>Топ игроков</h1><div id="topList"></div><button class="back dim">Назад</button>
+</section>
+<section class="screen" id="end" hidden>
+  <h1 id="result"></h1><p id="rstat"></p>
+  <div class="row"><button id="again">Ещё раз</button><button class="back dim">В меню</button></div>
+</section>
+<div id="toast" hidden></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

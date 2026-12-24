@@ -1,0 +1,5 @@
+.gradle/
+build/
+app/build/
+node_modules/
+.wrangler/
